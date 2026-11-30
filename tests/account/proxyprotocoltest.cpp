@@ -25,6 +25,27 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QSignalSpy>
+#include <QTimer>
+
+class RecordingTlsHandler final : public XMPP::TLSHandler {
+public:
+    QList<QByteArray> plaintextWrites;
+
+    void reset() override { }
+    void startClient(const QString &) override
+    {
+        QTimer::singleShot(0, this, [this]() {
+            emit readyReadOutgoing(QByteArrayLiteral("TLS_CLIENT_HELLO"), 0);
+            emit success();
+        });
+    }
+    void write(const QByteArray &data) override
+    {
+        plaintextWrites.append(data);
+        emit readyReadOutgoing(QByteArrayLiteral("TLS_DATA:") + data, data.size());
+    }
+    void writeIncoming(const QByteArray &) override { }
+};
 
 class ProxyProtocolTest : public QObject {
     Q_OBJECT
@@ -34,6 +55,7 @@ private slots:
     void createsIpv6HeaderWithoutScopeIds();
     void rejectsUnsupportedAddressPairs();
     void sendsHeaderBeforeStreamData();
+    void sendsHeaderAfterDirectTlsHandshake();
     void rejectsConnectionProxy();
     void reportsMissingTlsHandlerWithoutCrashing();
 };
@@ -88,6 +110,36 @@ void ProxyProtocolTest::sendsHeaderBeforeStreamData()
     QVERIFY(XMPP::createProxyProtocolV1Header(socket->peerAddress(), socket->peerPort(), socket->localAddress(),
                                               socket->localPort(), expected));
     QCOMPARE(socket->readAll(), expected);
+}
+
+void ProxyProtocolTest::sendsHeaderAfterDirectTlsHandshake()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+
+    XMPP::AdvancedConnector connector;
+    connector.setOptHostPort(QStringLiteral("127.0.0.1"), server.serverPort());
+    connector.setOptSSL(true);
+    connector.setOptProxyProtocol(true);
+    RecordingTlsHandler tlsHandler;
+    XMPP::ClientStream stream(&connector, &tlsHandler);
+    stream.connectToServer(XMPP::Jid(QStringLiteral("user@example.org")), false);
+
+    QTRY_VERIFY(server.hasPendingConnections());
+    QTcpSocket *socket = server.nextPendingConnection();
+    QVERIFY(socket);
+    QTRY_VERIFY(tlsHandler.plaintextWrites.size() >= 2);
+
+    QByteArray expected;
+    QVERIFY(XMPP::createProxyProtocolV1Header(socket->peerAddress(), socket->peerPort(), socket->localAddress(),
+                                              socket->localPort(), expected));
+    QCOMPARE(tlsHandler.plaintextWrites.constFirst(), expected);
+    QVERIFY(tlsHandler.plaintextWrites.at(1).contains(QByteArrayLiteral("stream:stream")));
+
+    QTRY_VERIFY(socket->bytesAvailable() > 0);
+    const QByteArray wireData = socket->readAll();
+    QVERIFY(wireData.startsWith(QByteArrayLiteral("TLS_CLIENT_HELLO")));
+    QVERIFY(wireData.indexOf(QByteArrayLiteral("TLS_DATA:") + expected) > 0);
 }
 
 void ProxyProtocolTest::rejectsConnectionProxy()

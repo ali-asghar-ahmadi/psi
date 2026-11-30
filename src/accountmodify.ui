@@ -839,7 +839,7 @@
        <item>
         <widget class="QCheckBox" name="ck_proxyProtocol">
          <property name="toolTip">
-          <string>Send a PROXY protocol v1 header before XMPP data. This requires a direct connection without an HTTP or SOCKS connection proxy.</string>
+          <string>Send a PROXY protocol v1 header before XMPP data (after a Direct TLS handshake, if enabled). This requires a direct connection without an HTTP or SOCKS connection proxy.</string>
          </property>
          <property name="text">
           <string>Send PROXY protocol v1 header</string>

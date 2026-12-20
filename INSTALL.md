@@ -114,6 +114,7 @@ To be written...
 
 ## Useful links
 
+* [IAM OAuth setup and TLS troubleshooting](docs/iam-oauth-and-tls-troubleshooting.md)
 * Build scripts for packages in Debian:
 [psi](https://salsa.debian.org/xmpp-team/psi)
 [psi-plus](https://salsa.debian.org/xmpp-team/psi-plus)

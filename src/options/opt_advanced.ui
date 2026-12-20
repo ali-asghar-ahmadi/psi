@@ -149,7 +149,7 @@
      <item row="0" column="1">
       <widget class="QLineEdit" name="le_iamRedirectUri">
        <property name="toolTip">
-        <string>Use the exact URI registered with IAM. The operating system must also route its custom URI scheme to Psi. On Linux, add x-scheme-handler/&lt;scheme&gt; to Psi's desktop entry and refresh the MIME database.</string>
+        <string>Use the exact URI registered with IAM. On Linux, from the source tree run: python3 linux/register-oauth-scheme.py 'custom-scheme://callback'. Rerun it whenever the scheme changes. This registers the handler for your user and does not require administrator privileges. If Psi is not on PATH, pass --executable /path/to/psi-plus.</string>
        </property>
        <property name="placeholderText">
         <string>psi-oauth://callback</string>

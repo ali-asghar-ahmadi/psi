@@ -76,7 +76,6 @@ void UserAccount::reset()
     iamAuthEnabled            = false;
     iamAuthorizationEndpoint.clear();
     iamTokenEndpoint.clear();
-    iamRedirectUri = QStringLiteral("psi-oauth://callback");
     iamAudience.clear();
     iamClientId.clear();
     iamClientSecret.clear();
@@ -204,7 +203,6 @@ void UserAccount::fromOptions(OptionsTree *o, QString base)
     iamAuthEnabled            = o->getOption(base + ".iam.enabled", false).toBool();
     iamAuthorizationEndpoint  = o->getOption(base + ".iam.authorization-endpoint", QString()).toString();
     iamTokenEndpoint          = o->getOption(base + ".iam.oauth2-address", QString()).toString();
-    iamRedirectUri            = o->getOption(base + ".iam.redirect-uri", QStringLiteral("psi-oauth://callback")).toString();
     iamUseAuthorizationCode   = o->getOption(base + ".iam.authorization-code", false).toBool();
     iamAudience               = o->getOption(base + ".iam.audience", QString()).toString();
     iamClientId               = o->getOption(base + ".iam.client-id", QString()).toString();
@@ -374,7 +372,6 @@ void UserAccount::toOptions(OptionsTree *o, QString base)
     o->setOption(base + ".iam.enabled", iamAuthEnabled);
     o->setOption(base + ".iam.authorization-endpoint", iamAuthorizationEndpoint);
     o->setOption(base + ".iam.oauth2-address", iamTokenEndpoint);
-    o->setOption(base + ".iam.redirect-uri", iamRedirectUri);
     o->setOption(base + ".iam.authorization-code", iamUseAuthorizationCode);
     o->setOption(base + ".iam.audience", iamAudience);
     o->setOption(base + ".iam.client-id", iamClientId);

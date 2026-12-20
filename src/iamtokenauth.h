@@ -7,6 +7,9 @@
 #include <QString>
 #include <QUrl>
 
+inline constexpr char IamRedirectUriOptionPath[] = "options.iam.redirect-uri";
+inline constexpr char DefaultIamRedirectUri[] = "psi-oauth://callback";
+
 struct IamTokenAuthConfig {
     QString endpoint;
     QString audience;
@@ -47,5 +50,6 @@ bool isIamRefreshTokenRejected(const QByteArray &response);
 QString selectedIamToken(const IamTokenSet &tokens, bool useIdToken);
 QString authPassword(bool useIamToken, const QString &password, const QString &token);
 QByteArray xOauth2SaslInitialResponse(const QString &authzid, const QString &username, const QByteArray &token);
+bool isValidIamRedirectUri(const QString &value);
 
 #endif // IAMTOKENAUTH_H

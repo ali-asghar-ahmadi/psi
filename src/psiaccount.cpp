@@ -2240,8 +2240,10 @@ bool PsiAccount::handleIamOAuthCallback(const QUrl &uri)
     QString code;
     QString error;
     bool authorizationError = false;
-    if (!parseIamAuthorizationCallback(d->acc.iamRedirectUri, uri, d->iamOAuthState, code,
-                                       authorizationError, error))
+    const QString redirectUri = PsiOptions::instance()
+                                    ->getOption(IamRedirectUriOptionPath, QString::fromLatin1(DefaultIamRedirectUri))
+                                    .toString();
+    if (!parseIamAuthorizationCallback(redirectUri, uri, d->iamOAuthState, code, authorizationError, error))
         return false;
 
     const AccountConnectionGuard<ClientStream> guard(d->stream.data(), d->connectionGeneration);
@@ -2268,7 +2270,7 @@ bool PsiAccount::handleIamOAuthCallback(const QUrl &uri)
 
     IamTokenAuthConfig config;
     config.endpoint       = d->acc.iamTokenEndpoint;
-    config.redirectUri    = d->acc.iamRedirectUri;
+    config.redirectUri    = redirectUri;
     config.audience       = d->acc.iamAudience;
     config.clientId       = d->acc.iamClientId;
     config.clientSecret   = d->acc.iamClientSecret;
@@ -2380,7 +2382,10 @@ void PsiAccount::cs_needAuthParams(bool user, bool pass, bool realm)
         IamTokenAuthConfig config;
         config.endpoint              = d->acc.iamTokenEndpoint;
         config.authorizationEndpoint = d->acc.iamAuthorizationEndpoint;
-        config.redirectUri           = d->acc.iamRedirectUri;
+        config.redirectUri           = PsiOptions::instance()
+                                           ->getOption(IamRedirectUriOptionPath,
+                                                       QString::fromLatin1(DefaultIamRedirectUri))
+                                           .toString();
         config.audience               = d->acc.iamAudience;
         config.clientId               = d->acc.iamClientId;
         config.clientSecret           = d->acc.iamClientSecret;

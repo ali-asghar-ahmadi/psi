@@ -138,6 +138,27 @@
     </widget>
    </item>
    <item>
+    <layout class="QFormLayout" name="formLayoutIam">
+     <item row="0" column="0">
+      <widget class="QLabel" name="lb_iamRedirectUri">
+       <property name="text">
+        <string>IAM OAuth redirect URI:</string>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="le_iamRedirectUri">
+       <property name="toolTip">
+        <string>Use the exact URI registered with IAM. The operating system must also route its custom URI scheme to Psi. On Linux, add x-scheme-handler/&lt;scheme&gt; to Psi's desktop entry and refresh the MIME database.</string>
+       </property>
+       <property name="placeholderText">
+        <string>psi-oauth://callback</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
     <layout class="QHBoxLayout">
      <property name="spacing">
       <number>6</number>

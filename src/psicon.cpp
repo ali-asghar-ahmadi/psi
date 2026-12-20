@@ -47,6 +47,7 @@
 #include "groupchatdlg.h"
 #endif
 #include "iconselect.h"
+#include "iamtokenauth.h"
 #include "idle/idle.h"
 #include "iris/jingle-s5b.h"
 #include "iris/processquit.h"
@@ -319,6 +320,7 @@ public:
     PopupManager          *popupManager    = nullptr;
     quint16                byteStreamsPort = 0;
     QString                externalByteStreamsAddress;
+    QString                iamOAuthUrlScheme;
 
     struct IdleSettings {
         IdleSettings() = default;
@@ -666,6 +668,18 @@ bool PsiCon::init()
     {
         QList<UserAccount> accs;
         QStringList        bases = d->accountTree.getChildOptionNames("accounts", true, true);
+        const QString redirectOption = QString::fromLatin1(IamRedirectUriOptionPath);
+        if (!options->allOptionNames().contains(redirectOption)) {
+            for (const QString &base : std::as_const(bases)) {
+                const QString legacyRedirect
+                    = d->accountTree.getOption(base + ".iam.redirect-uri", QString()).toString();
+                if (!legacyRedirect.isEmpty() && legacyRedirect != QLatin1String(DefaultIamRedirectUri)
+                    && isValidIamRedirectUri(legacyRedirect)) {
+                    options->setOption(redirectOption, legacyRedirect);
+                    break;
+                }
+            }
+        }
         for (const QString &base : std::as_const(bases)) {
             UserAccount ua;
             ua.fromOptions(&d->accountTree, base);
@@ -756,6 +770,9 @@ bool PsiCon::init()
 
     DesktopUtil::setUrlHandler("xmpp", this, "openUri");
     DesktopUtil::setUrlHandler("psi-oauth", this, "openUri");
+    if (d->iamOAuthUrlScheme.isEmpty())
+        d->iamOAuthUrlScheme = QStringLiteral("psi-oauth");
+    updateIamOAuthUrlHandler();
     DesktopUtil::setUrlHandler("x-psi-atstyle", this, "openAtStyleUri");
 
 #ifdef USE_PEP
@@ -851,6 +868,8 @@ void PsiCon::deinit()
 
     DesktopUtil::unsetUrlHandler("xmpp");
     DesktopUtil::unsetUrlHandler("psi-oauth");
+    if (!d->iamOAuthUrlScheme.isEmpty() && d->iamOAuthUrlScheme != QLatin1String("psi-oauth"))
+        DesktopUtil::unsetUrlHandler(d->iamOAuthUrlScheme);
     DesktopUtil::unsetUrlHandler("x-psi-atstyle");
 }
 
@@ -1354,7 +1373,11 @@ void PsiCon::openUri(const QUrl &uri)
 {
     // qDebug() << "uri:  " << uri.toString();
 
-    if (uri.scheme() == QLatin1String("psi-oauth")) {
+    const QString redirectUri = PsiOptions::instance()
+                                    ->getOption(IamRedirectUriOptionPath, QString::fromLatin1(DefaultIamRedirectUri))
+                                    .toString();
+    const QString redirectScheme = QUrl(redirectUri).scheme();
+    if (uri.scheme() == QLatin1String("psi-oauth") || uri.scheme() == redirectScheme) {
         for (PsiAccount *account : d->contactList->accounts()) {
             if (account->handleIamOAuthCallback(uri))
                 return;
@@ -1473,6 +1496,9 @@ void PsiCon::doStatusPresets()
 
 void PsiCon::optionChanged(const QString &option)
 {
+    if (option == QLatin1String(IamRedirectUriOptionPath))
+        updateIamOAuthUrlHandler();
+
     // bool notifyRestart = true;
 
     // Global shortcuts
@@ -1556,6 +1582,24 @@ void PsiCon::optionChanged(const QString &option)
     }
 #endif
     updateNAMOptions();
+}
+
+void PsiCon::updateIamOAuthUrlHandler()
+{
+    const QString redirectUri = PsiOptions::instance()
+                                    ->getOption(IamRedirectUriOptionPath, QString::fromLatin1(DefaultIamRedirectUri))
+                                    .toString();
+    if (!isValidIamRedirectUri(redirectUri))
+        return;
+
+    const QString scheme = QUrl(redirectUri).scheme();
+    if (scheme == d->iamOAuthUrlScheme)
+        return;
+
+    if (!d->iamOAuthUrlScheme.isEmpty() && d->iamOAuthUrlScheme != QLatin1String("psi-oauth"))
+        DesktopUtil::unsetUrlHandler(d->iamOAuthUrlScheme);
+    DesktopUtil::setUrlHandler(scheme, this, "openUri");
+    d->iamOAuthUrlScheme = scheme;
 }
 
 void PsiCon::updateNAMOptions()

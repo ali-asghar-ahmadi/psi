@@ -77,7 +77,7 @@ private slots:
         IamTokenAuthConfig config;
         config.endpoint = QStringLiteral("https://iam.example/oauth2/token");
         config.authorizationEndpoint = QStringLiteral("https://iam.example/oauth2/authorize");
-        config.redirectUri = QStringLiteral("psi-oauth://callback");
+        config.redirectUri = QStringLiteral("com.example.psi:/oauth/callback");
         config.audience = QStringLiteral("https://xmpp.example");
         config.clientId = QStringLiteral("client-id");
         config.scope = QStringLiteral("openid profile");
@@ -132,32 +132,48 @@ private slots:
 
     void validatesAuthorizationCallbackStateAndErrors()
     {
-        const QString redirectUri = QStringLiteral("psi-oauth://callback");
+        const QString redirectUri = QStringLiteral("com.example.psi:/oauth/callback");
         const QString state = QStringLiteral("expected-state");
         QString code;
         QString error;
         bool authorizationError = false;
 
         QVERIFY(parseIamAuthorizationCallback(
-            redirectUri, QUrl(QStringLiteral("psi-oauth://callback?state=expected-state&code=auth-code")),
+            redirectUri,
+            QUrl(QStringLiteral("com.example.psi:/oauth/callback?state=expected-state&code=auth-code")),
             state, code, authorizationError, error));
         QCOMPARE(code, QStringLiteral("auth-code"));
         QVERIFY(!authorizationError);
         QVERIFY(error.isEmpty());
 
         QVERIFY(!parseIamAuthorizationCallback(
-            redirectUri, QUrl(QStringLiteral("psi-oauth://callback?state=other&code=auth-code")),
+            redirectUri, QUrl(QStringLiteral("com.example.psi:/oauth/callback?state=other&code=auth-code")),
+            state, code, authorizationError, error));
+        QVERIFY(!error.isEmpty());
+
+        QVERIFY(!parseIamAuthorizationCallback(
+            redirectUri, QUrl(QStringLiteral("other.scheme:/oauth/callback?state=expected-state&code=auth-code")),
             state, code, authorizationError, error));
         QVERIFY(!error.isEmpty());
 
         QVERIFY(parseIamAuthorizationCallback(
-            redirectUri, QUrl(QStringLiteral("psi-oauth://callback?state=expected-state&error=access_denied")),
+            redirectUri,
+            QUrl(QStringLiteral("com.example.psi:/oauth/callback?state=expected-state&error=access_denied")),
             state, code, authorizationError, error));
         QVERIFY(authorizationError);
 
-        QVERIFY(parseIamAuthorizationCallback(redirectUri, QUrl(QStringLiteral("psi-oauth://callback?state=expected-state")),
-                                              state, code, authorizationError, error));
+        QVERIFY(parseIamAuthorizationCallback(
+            redirectUri, QUrl(QStringLiteral("com.example.psi:/oauth/callback?state=expected-state")), state, code,
+            authorizationError, error));
         QVERIFY(!error.isEmpty());
+    }
+
+    void acceptsCustomRedirectUrisAndRejectsWebSchemes()
+    {
+        QVERIFY(isValidIamRedirectUri(QStringLiteral("psi-oauth://callback")));
+        QVERIFY(isValidIamRedirectUri(QStringLiteral("com.example.psi:/oauth/callback")));
+        QVERIFY(!isValidIamRedirectUri(QStringLiteral("https://example.com/callback")));
+        QVERIFY(!isValidIamRedirectUri(QStringLiteral("xmpp://example.com/callback")));
     }
 
     void selectsConfiguredToken()

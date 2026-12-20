@@ -232,20 +232,6 @@
               </property>
              </widget>
             </item>
-            <item row="3" column="0">
-             <widget class="QLabel" name="lb_iamRedirectUri">
-              <property name="text">
-               <string>Redirect URI:</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="1">
-             <widget class="QLineEdit" name="le_iamRedirectUri">
-              <property name="placeholderText">
-               <string>psi-oauth://callback</string>
-              </property>
-             </widget>
-            </item>
             <item row="4" column="0">
              <widget class="QLabel" name="lb_iamAudience">
               <property name="text">
@@ -835,6 +821,16 @@
           </spacer>
          </item>
         </layout>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="ck_proxyProtocol">
+         <property name="toolTip">
+          <string>Send a PROXY protocol v1 header before XMPP data (after a Direct TLS handshake, if enabled). This requires a direct connection without an HTTP or SOCKS connection proxy.</string>
+         </property>
+         <property name="text">
+          <string>Send PROXY protocol v1 header</string>
+         </property>
+        </widget>
        </item>
        <item>
         <widget class="QCheckBox" name="ck_useProxyForUpload">

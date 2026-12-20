@@ -133,7 +133,6 @@ void AccountModifyDlg::init()
     ck_iamAuthEnabled->setChecked(acc.iamAuthEnabled);
     le_iamAuthorizationEndpoint->setText(acc.iamAuthorizationEndpoint);
     le_iamTokenEndpoint->setText(acc.iamTokenEndpoint);
-    le_iamRedirectUri->setText(acc.iamRedirectUri);
     le_iamAudience->setText(acc.iamAudience);
     le_iamClientId->setText(acc.iamClientId);
     le_iamClientSecret->setText(acc.iamClientSecret);
@@ -209,10 +208,18 @@ void AccountModifyDlg::init()
     pc = ProxyManager::instance()->createProxyChooser(tab_connection);
     replaceWidget(lb_proxychooser, pc);
     pc->setCurrentItem(acc.proxyID);
+    ck_proxyProtocol->setChecked(acc.opt_proxyProtocol && acc.proxyID.isEmpty());
+    ck_proxyProtocol->setEnabled(acc.proxyID.isEmpty());
 
     // Behind a proxy with a DNS server, the server may be looked up through the proxy.
     remoteSrvLookup = acc.opt_remoteSrvLookup;
-    connect(pc, &ProxyChooser::itemChanged, this, [this]() { updateSrvLookup(true); });
+    connect(pc, &ProxyChooser::itemChanged, this, [this]() {
+        updateSrvLookup(true);
+        const bool directConnection = pc->currentItem().isEmpty();
+        ck_proxyProtocol->setEnabled(directConnection);
+        if (!directConnection)
+            ck_proxyProtocol->setChecked(false);
+    });
     connect(ProxyManager::instance(), &ProxyManager::settingsChanged, this, [this]() { updateSrvLookup(true); });
     connect(cb_srvLookup, QOverload<int>::of(&QComboBox::activated), this,
             [this]() { remoteSrvLookup = cb_srvLookup->currentData().toBool(); });
@@ -518,7 +525,9 @@ void AccountModifyDlg::save()
         IamTokenAuthConfig config;
         config.endpoint              = le_iamTokenEndpoint->text().trimmed();
         config.authorizationEndpoint = le_iamAuthorizationEndpoint->text().trimmed();
-        config.redirectUri            = le_iamRedirectUri->text().trimmed();
+        config.redirectUri = PsiOptions::instance()
+                                 ->getOption(IamRedirectUriOptionPath, QString::fromLatin1(DefaultIamRedirectUri))
+                                 .toString();
         config.audience               = le_iamAudience->text().trimmed();
         config.clientId               = le_iamClientId->text().trimmed();
         config.clientSecret           = le_iamClientSecret->text();
@@ -570,7 +579,6 @@ void AccountModifyDlg::save()
     acc.iamAuthEnabled   = ck_iamAuthEnabled->isChecked();
     acc.iamAuthorizationEndpoint = le_iamAuthorizationEndpoint->text().trimmed();
     acc.iamTokenEndpoint = le_iamTokenEndpoint->text().trimmed();
-    acc.iamRedirectUri   = le_iamRedirectUri->text().trimmed();
     acc.iamAudience      = le_iamAudience->text().trimmed();
     acc.iamClientId      = le_iamClientId->text().trimmed();
     acc.iamClientSecret  = le_iamClientSecret->text();
@@ -621,6 +629,7 @@ void AccountModifyDlg::save()
 
     acc.storeSaltedHashedPassword = ck_scram_salted_password->isChecked();
     acc.proxyID                   = pc->currentItem();
+    acc.opt_proxyProtocol         = ck_proxyProtocol->isChecked();
     acc.opt_remoteSrvLookup       = remoteSrvLookup;
 
     if (pa) {
@@ -766,9 +775,9 @@ void AccountModifyDlg::updateIamAuthUi()
     pb_changepw->setEnabled(pa && !enabled);
     ck_scram_salted_password->setEnabled(!enabled);
     const QList<QWidget *> iamFields { lb_iamGrantType, cb_iamGrantType, lb_iamTokenEndpoint, le_iamTokenEndpoint,
-                                       lb_iamAuthorizationEndpoint, le_iamAuthorizationEndpoint, lb_iamRedirectUri,
-                                       le_iamRedirectUri, lb_iamAudience, le_iamAudience, lb_iamClientId, le_iamClientId,
-                                       lb_iamClientSecret, le_iamClientSecret,
+                                       lb_iamAuthorizationEndpoint, le_iamAuthorizationEndpoint, lb_iamAudience,
+                                       le_iamAudience, lb_iamClientId, le_iamClientId, lb_iamClientSecret,
+                                       le_iamClientSecret,
                                        lb_iamScope, le_iamScope, lb_iamSaslMechanism, cb_iamSaslMechanism,
                                        lb_iamTokenType, cb_iamTokenType };
     for (QWidget *widget : iamFields) {
@@ -776,6 +785,4 @@ void AccountModifyDlg::updateIamAuthUi()
     }
     lb_iamAuthorizationEndpoint->setVisible(enabled && authorizationCode);
     le_iamAuthorizationEndpoint->setVisible(enabled && authorizationCode);
-    lb_iamRedirectUri->setVisible(enabled && authorizationCode);
-    le_iamRedirectUri->setVisible(enabled && authorizationCode);
 }

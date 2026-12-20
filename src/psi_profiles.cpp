@@ -76,7 +76,6 @@ void UserAccount::reset()
     iamAuthEnabled            = false;
     iamAuthorizationEndpoint.clear();
     iamTokenEndpoint.clear();
-    iamRedirectUri = QStringLiteral("psi-oauth://callback");
     iamAudience.clear();
     iamClientId.clear();
     iamClientSecret.clear();
@@ -100,6 +99,7 @@ void UserAccount::reset()
     allow_plain               = XMPP::ClientStream::AllowPlainOverTLS;
     opt_useProxyForUpload     = true;
     opt_remoteSrvLookup       = true;
+    opt_proxyProtocol         = false;
     opt_compress              = true;
     opt_log                   = true;
     opt_reconn                = true;
@@ -160,6 +160,7 @@ void UserAccount::fromOptions(OptionsTree *o, QString base)
     opt_sm                 = o->getOption(base + ".enable-sm", true).toBool();
     opt_useProxyForUpload  = o->getOption(base + ".use-proxy-for-upload", true).toBool();
     opt_remoteSrvLookup    = o->getOption(base + ".remote-srv-lookup", true).toBool();
+    opt_proxyProtocol      = o->getOption(base + ".proxy-protocol", false).toBool();
     opt_compress           = o->getOption(base + ".compress").toBool();
     req_mutual_auth        = o->getOption(base + ".require-mutual-auth").toBool();
     opt_automatic_resource = o->getOption(base + ".automatic-resource").toBool();
@@ -202,7 +203,6 @@ void UserAccount::fromOptions(OptionsTree *o, QString base)
     iamAuthEnabled            = o->getOption(base + ".iam.enabled", false).toBool();
     iamAuthorizationEndpoint  = o->getOption(base + ".iam.authorization-endpoint", QString()).toString();
     iamTokenEndpoint          = o->getOption(base + ".iam.oauth2-address", QString()).toString();
-    iamRedirectUri            = o->getOption(base + ".iam.redirect-uri", QStringLiteral("psi-oauth://callback")).toString();
     iamUseAuthorizationCode   = o->getOption(base + ".iam.authorization-code", false).toBool();
     iamAudience               = o->getOption(base + ".iam.audience", QString()).toString();
     iamClientId               = o->getOption(base + ".iam.client-id", QString()).toString();
@@ -372,7 +372,6 @@ void UserAccount::toOptions(OptionsTree *o, QString base)
     o->setOption(base + ".iam.enabled", iamAuthEnabled);
     o->setOption(base + ".iam.authorization-endpoint", iamAuthorizationEndpoint);
     o->setOption(base + ".iam.oauth2-address", iamTokenEndpoint);
-    o->setOption(base + ".iam.redirect-uri", iamRedirectUri);
     o->setOption(base + ".iam.authorization-code", iamUseAuthorizationCode);
     o->setOption(base + ".iam.audience", iamAudience);
     o->setOption(base + ".iam.client-id", iamClientId);
@@ -483,6 +482,7 @@ void UserAccount::toOptions(OptionsTree *o, QString base)
     }
 
     o->setOption(base + ".proxy-id", proxyID);
+    o->setOption(base + ".proxy-protocol", opt_proxyProtocol);
 
     o->removeOption(base + ".encryption-methods", true);
     for (auto it = encryptionMethods.cbegin(); it != encryptionMethods.cend(); ++it) {

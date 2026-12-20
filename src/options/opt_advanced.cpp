@@ -2,12 +2,15 @@
 
 #include "common.h"
 #include "iconwidget.h"
+#include "iamtokenauth.h"
 #include "psioptions.h"
 #include "ui_opt_advanced.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QRadioButton>
 
 class OptAdvancedUI : public QWidget, public Ui::OptAdvanced {
@@ -71,6 +74,7 @@ QWidget *OptionsTabAdvanced::widget()
         tr("Makes Psi scroll the main window automatically so you can see new incoming events."));
     d->ck_ignoreHeadline->setToolTip(tr("Makes Psi ignore all incoming \"headline\" events,"
                                         " like announcements, etc."));
+    d->lb_iamRedirectUri->setToolTip(d->le_iamRedirectUri->toolTip());
 
     connect(d->ck_messageevents, SIGNAL(toggled(bool)), d->ck_inactiveevents, SLOT(setEnabled(bool)));
     connect(d->ck_messageevents, SIGNAL(toggled(bool)), d->ck_sendComposingEvents, SLOT(setEnabled(bool)));
@@ -87,6 +91,14 @@ void OptionsTabAdvanced::applyOptions()
 
     OptAdvancedUI *d = static_cast<OptAdvancedUI *>(w);
 
+    const QString iamRedirectUri = d->le_iamRedirectUri->text().trimmed();
+    if (!isValidIamRedirectUri(iamRedirectUri)) {
+        QMessageBox::information(w, tr("Invalid OAuth redirect URI"),
+                                 tr("Enter a valid custom-scheme redirect URI, such as psi-oauth://callback."));
+        return;
+    }
+
+    PsiOptions::instance()->setOption(IamRedirectUriOptionPath, iamRedirectUri);
     PsiOptions::instance()->setOption("options.messages.send-composing-events", d->ck_messageevents->isChecked());
     PsiOptions::instance()->setOption("options.messages.send-inactivity-events", d->ck_inactiveevents->isChecked());
     PsiOptions::instance()->setOption("options.ui.notifications.request-receipts", d->ck_requestReceipts->isChecked());
@@ -146,6 +158,9 @@ void OptionsTabAdvanced::restoreOptions()
     d->ck_scrollTo->setChecked(
         PsiOptions::instance()->getOption("options.ui.contactlist.ensure-contact-visible-on-event").toBool());
     d->ck_ignoreHeadline->setChecked(PsiOptions::instance()->getOption("options.messages.ignore-headlines").toBool());
+    d->le_iamRedirectUri->setText(PsiOptions::instance()
+                                      ->getOption(IamRedirectUriOptionPath, QString::fromLatin1(DefaultIamRedirectUri))
+                                      .toString());
 }
 
 bool OptionsTabAdvanced::stretchable() const { return true; }

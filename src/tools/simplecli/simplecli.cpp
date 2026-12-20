@@ -19,6 +19,8 @@
 
 #include "simplecli.h"
 
+#include <QUrl>
+
 #include <QDebug>
 
 /**
@@ -96,6 +98,7 @@ QHash<QByteArray, QByteArray> SimpleCli::parse(int argc, char *argv[], const QLi
     for (; n < argc; ++n) {
         QByteArray str = QByteArray(argv[n]);
         QByteArray left, right;
+        const QUrl argumentUrl = QUrl::fromEncoded(str);
         int        sep           = str.indexOf('=');
         bool       explicitValue = false;
         if (sep == -1) {
@@ -113,7 +116,7 @@ QHash<QByteArray, QByteArray> SimpleCli::parse(int argc, char *argv[], const QLi
         } else if (left.startsWith('-') || (left.startsWith('/') && winmode)) {
             left            = left.mid(1);
             unnamedArgument = false;
-        } else if (n == 1 && (left.startsWith("xmpp:") || left.startsWith("psi-oauth:"))) {
+        } else if (n == 1 && argumentUrl.isValid() && !argumentUrl.scheme().isEmpty()) {
             unnamedArgument = false;
             left            = "uri";
             right           = str;

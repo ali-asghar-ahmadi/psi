@@ -207,6 +207,7 @@ private:
 
     friend class PsiAccount; // FIXME
     void    promptUserToCreateAccount();
+    void    updateIamOAuthUrlHandler();
     QString optionsFile() const;
     void    doQuit(int);
     void    updateNAMOptions();

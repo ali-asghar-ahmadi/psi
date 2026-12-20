@@ -5,6 +5,7 @@
 #include <QJsonValue>
 #include <QDateTime>
 #include <QCryptographicHash>
+#include <QStringList>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -15,13 +16,17 @@ bool isValidHttpsEndpoint(const QString &value)
     return endpoint.isValid() && endpoint.scheme() == QLatin1String("https") && !endpoint.host().isEmpty()
         && endpoint.userInfo().isEmpty() && endpoint.fragment().isEmpty();
 }
+}
 
 bool isValidIamRedirectUri(const QString &value)
 {
     const QUrl uri(value);
-    return uri.isValid() && uri.scheme() == QLatin1String("psi-oauth") && !uri.host().isEmpty()
-        && uri.userInfo().isEmpty() && !uri.hasQuery() && uri.fragment().isEmpty();
-}
+    static const QStringList reservedSchemes { QStringLiteral("http"), QStringLiteral("https"),
+                                               QStringLiteral("file"), QStringLiteral("mailto"),
+                                               QStringLiteral("xmpp") };
+    return uri.isValid() && !uri.scheme().isEmpty() && !reservedSchemes.contains(uri.scheme())
+        && (!uri.host().isEmpty() || !uri.path().isEmpty()) && uri.userInfo().isEmpty() && !uri.hasQuery()
+        && uri.fragment().isEmpty();
 }
 
 bool createIamTokenRequest(const IamTokenAuthConfig &config, QNetworkRequest &request, QByteArray &body,
@@ -93,7 +98,7 @@ bool createIamAuthorizationRequest(const IamTokenAuthConfig &config, const QStri
         return false;
     }
     if (!isValidIamRedirectUri(config.redirectUri)) {
-        error = QStringLiteral("The redirect URI must use the registered psi-oauth:// scheme.");
+        error = QStringLiteral("The redirect URI must use a valid custom URI scheme registered with the IAM provider.");
         return false;
     }
     if (config.clientId.isEmpty() || state.isEmpty() || codeVerifier.isEmpty()) {
@@ -171,7 +176,7 @@ bool createIamAuthorizationCodeTokenRequest(const IamTokenAuthConfig &config, co
         return false;
     }
     if (!isValidIamRedirectUri(config.redirectUri)) {
-        error = QStringLiteral("The redirect URI must use the registered psi-oauth:// scheme.");
+        error = QStringLiteral("The redirect URI must use a valid custom URI scheme registered with the IAM provider.");
         return false;
     }
     if (config.clientId.isEmpty() || code.isEmpty() || codeVerifier.isEmpty()) {
